@@ -1,3 +1,8 @@
+x-neo4j-environment: &neo4j-environment
+  NEO4J_URI: bolt://neo4j:7687
+  NEO4J_USERNAME: ${NEO4J_USERNAME:?NEO4J_USERNAME must be set in the repository .env}
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set in the repository .env}
+
 services:
   eureka-server:
     build:
@@ -19,12 +24,15 @@ services:
       args:
         MODULE: user
     environment:
+      <<: *neo4j-environment
       SERVER_PORT: 8081
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the repository .env}
     ports:
-      - "8081:8081"
+      - "8081"
     depends_on:
       - eureka-server
+      - neo4j
 
   movie:
     build:
@@ -33,12 +41,14 @@ services:
       args:
         MODULE: movie
     environment:
+      <<: *neo4j-environment
       SERVER_PORT: 8082
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
-      - "8082:8082"
+      - "8082"
     depends_on:
       - eureka-server
+      - neo4j
 
   rating:
     build:
@@ -47,12 +57,14 @@ services:
       args:
         MODULE: rating
     environment:
+      <<: *neo4j-environment
       SERVER_PORT: 8083
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
-      - "8083:8083"
+      - "8083"
     depends_on:
       - eureka-server
+      - neo4j
 
   recommendation:
     build:
@@ -61,12 +73,14 @@ services:
       args:
         MODULE: recommendation
     environment:
+      <<: *neo4j-environment
       SERVER_PORT: 8084
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
-      - "8084:8084"
+      - "8084"
     depends_on:
       - eureka-server
+      - neo4j
 
   gateway:
     build:
@@ -76,6 +90,7 @@ services:
         MODULE: gateway
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the repository .env}
     ports:
       - "8080:8080"
     depends_on:
@@ -84,3 +99,15 @@ services:
       - movie
       - rating
       - recommendation
+  neo4j:
+    image: neo4j
+    environment:
+      NEO4J_AUTH: ${NEO4J_USERNAME:?NEO4J_USERNAME must be set in the repository .env}/${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set in the repository .env}
+    ports:
+      - "7474"
+      - "7687"
+    volumes:
+      - neo4j_data:/data
+
+volumes:
+  neo4j_data:
