@@ -1,0 +1,86 @@
+services:
+  eureka-server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: server
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+    ports:
+      - "8761:8761"
+
+  user:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: user
+    environment:
+      SERVER_PORT: 8081
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8081:8081"
+    depends_on:
+      - eureka-server
+
+  movie:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: movie
+    environment:
+      SERVER_PORT: 8082
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+
+  rating:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: rating
+    environment:
+      SERVER_PORT: 8083
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+
+  recommendation:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: recommendation
+    environment:
+      SERVER_PORT: 8084
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - user
+      - movie
+      - rating
+      - recommendation
