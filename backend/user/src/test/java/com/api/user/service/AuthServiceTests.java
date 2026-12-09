@@ -9,11 +9,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.api.user.dto.LoginRequest;
+import com.api.user.dto.LoginResponse;
 import com.api.user.dto.RegisterRequest;
 import com.api.user.dto.RegisterResponse;
 import com.api.user.model.User;
@@ -75,6 +79,37 @@ class AuthServiceTests {
 				() -> authService.register(new RegisterRequest("alice@example.com", "Alice", "Uppercase")));
 		assertThrows(IllegalArgumentException.class,
 				() -> authService.register(new RegisterRequest("alice@example.com", "Alice", "Abc!123")));
+		verify(userRepo, never()).save(any(User.class));
+	}
+
+	@Test
+	void loginNormalizesEmailAndReturnsTokenForMatchingPassword() {
+		User user = new User();
+		user.setPassword(passwordEncoder.encode("Str0ng!Pass"));
+		when(userRepo.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
+		when(jwtTokenService.createToken(user)).thenReturn("signed-token");
+
+		LoginResponse response = authService.login(new LoginRequest("Alice@Example.com", "Str0ng!Pass"));
+
+		assertEquals("signed-token", response.token());
+		verify(jwtTokenService).createToken(user);
+		verify(userRepo, never()).save(any(User.class));
+	}
+
+	@Test
+	void loginRejectsUnknownEmailAndWrongPasswordWithSameError() {
+		when(userRepo.findByEmailIgnoreCase("unknown@example.com")).thenReturn(Optional.empty());
+		InvalidCredentialsException unknownEmail = assertThrows(InvalidCredentialsException.class,
+				() -> authService.login(new LoginRequest("unknown@example.com", "Str0ng!Pass")));
+
+		User user = new User();
+		user.setPassword(passwordEncoder.encode("Str0ng!Pass"));
+		when(userRepo.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
+		InvalidCredentialsException wrongPassword = assertThrows(InvalidCredentialsException.class,
+				() -> authService.login(new LoginRequest("alice@example.com", "Wrong!Pass")));
+
+		assertEquals(unknownEmail.getMessage(), wrongPassword.getMessage());
+		verify(jwtTokenService, never()).createToken(any(User.class));
 		verify(userRepo, never()).save(any(User.class));
 	}
 }

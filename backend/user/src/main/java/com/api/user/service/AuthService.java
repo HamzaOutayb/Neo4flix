@@ -5,6 +5,8 @@ import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.api.user.dto.LoginRequest;
+import com.api.user.dto.LoginResponse;
 import com.api.user.dto.RegisterRequest;
 import com.api.user.dto.RegisterResponse;
 import com.api.user.model.User;
@@ -53,6 +55,22 @@ public class AuthService {
 		user.setPassword(passwordEncoder.encode(password));
 		User savedUser = userRepo.save(user);
 		return new RegisterResponse(jwtTokenService.createToken(savedUser));
+	}
+
+	public LoginResponse login(LoginRequest request) {
+		if (request == null || request.email() == null || request.email().isBlank()
+				|| request.password() == null || request.password().isBlank()) {
+			throw new IllegalArgumentException("Email and password are required");
+		}
+
+		String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+		User user = userRepo.findByEmailIgnoreCase(normalizedEmail)
+				.orElseThrow(InvalidCredentialsException::new);
+		if (user.getPassword() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
+			throw new InvalidCredentialsException();
+		}
+
+		return new LoginResponse(jwtTokenService.createToken(user));
 	}
 
 	private static void validatePassword(String password) {

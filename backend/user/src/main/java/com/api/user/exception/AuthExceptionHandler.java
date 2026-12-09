@@ -7,9 +7,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.api.user.service.DuplicateUserException;
+import com.api.user.service.InvalidCredentialsException;
 
 @RestControllerAdvice
 public class AuthExceptionHandler {
+
+	@ExceptionHandler(InvalidCredentialsException.class)
+	public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+	}
 
 	@ExceptionHandler(DuplicateUserException.class)
 	public ResponseEntity<ProblemDetail> handleDuplicateUser(DuplicateUserException exception) {
