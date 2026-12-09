@@ -1,3 +1,5 @@
+package com.api.user.repository;
+
 import java.util.Optional;
 
 import org.springframework.data.neo4j.repository.Neo4jRepository;
