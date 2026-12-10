@@ -35,7 +35,20 @@ describe('App', () => {
     await fixture.whenStable();
 
     const page = fixture.nativeElement as HTMLElement;
-    expect(router.url).toBe('/login');
+    expect(router.url).toBe('/login?returnUrl=%2Faccount');
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Sign in');
+  });
+
+  it('sends signed-out visitors from Browse to sign in and preserves the destination', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/browse');
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/login?returnUrl=%2Fbrowse');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent?.trim()).toBe(
+      'Sign in',
+    );
   });
 });

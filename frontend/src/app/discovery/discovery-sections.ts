@@ -17,9 +17,8 @@ export const discoverySections = [
     path: 'browse',
     navLabel: 'Browse',
     title: 'Browse movies',
-    summary: 'The film catalog is in development.',
-    description:
-      'Movie browsing, search, and film details are unavailable while the catalog is in development.',
+    summary: 'Search and filter the movie catalog.',
+    description: 'Browse the full movie catalog and discover your next favorite film.',
     icon: 'search',
   },
   {

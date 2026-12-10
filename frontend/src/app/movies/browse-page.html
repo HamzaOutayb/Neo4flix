@@ -1,0 +1,123 @@
+<section class="browse page-width" aria-labelledby="browse-title">
+  <header class="browse-header">
+    <p class="eyebrow">The Neo4flix collection</p>
+    <h1 id="browse-title" class="page-title">Browse movies</h1>
+    <p class="browse-intro">Find your next favorite, from timeless classics to new discoveries.</p>
+  </header>
+
+  @let current = state();
+  @if (current.kind === 'loading') {
+    <p class="sr-only" role="status">Loading movies…</p>
+    <div class="movie-grid movie-grid--loading" aria-hidden="true">
+      @for (card of skeletonCards; track $index) {
+        <div class="movie-skeleton">
+          <div class="skeleton-poster"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      }
+    </div>
+  } @else if (current.kind === 'error') {
+    <div class="catalog-message" role="alert">
+      <span class="icon-tile"><app-icon name="film" /></span>
+      <h2>We couldn’t load the movies</h2>
+      <p>{{ current.message }}</p>
+      @if (current.needsSignIn) {
+        <a class="button button--primary" routerLink="/login">Sign in</a>
+      } @else {
+        <button class="button button--primary" type="button" (click)="retry()">Try again</button>
+      }
+    </div>
+  } @else {
+    @let catalogMovies = current.movies;
+    <div class="catalog-toolbar">
+      <div class="search-field">
+        <app-icon name="search" />
+        <label class="sr-only" for="movie-search">Search movies</label>
+        <input
+          id="movie-search"
+          type="search"
+          autocomplete="off"
+          placeholder="Search titles, cast, or stories"
+          [value]="query()"
+          (input)="updateQuery($event)"
+        />
+      </div>
+      <div class="genre-filter">
+        <label for="genre-filter">Genre</label>
+        <select id="genre-filter" [value]="selectedGenre()" (change)="updateGenre($event)">
+          <option value="">All genres</option>
+          @for (genre of genres(); track genre) {
+            <option [value]="genre">{{ genre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <p class="result-count" role="status" aria-live="polite">
+      @if (filteredMovies().length === catalogMovies.length) {
+        {{ filteredMovies().length }} movies
+      } @else {
+        {{ filteredMovies().length }} of {{ catalogMovies.length }} movies
+      }
+    </p>
+
+    @if (filteredMovies().length) {
+      <ul class="movie-grid" aria-label="Movies">
+        @for (movie of visibleMovies(); track movie.id) {
+          <li class="movie-card">
+            <div class="poster-frame">
+              @if (movie.poster) {
+                <img
+                  [src]="movie.poster"
+                  [alt]="'Poster for ' + movie.title"
+                  width="300"
+                  height="450"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="poster-placeholder">
+                  <app-icon name="film" />
+                  <span>Poster unavailable</span>
+                </div>
+              }
+              @if (movie.imdbRating) {
+                <span class="rating"><app-icon name="star" /> {{ movie.imdbRating }}</span>
+              }
+            </div>
+            <div class="movie-copy">
+              <h2>{{ movie.title }}</h2>
+              <p class="movie-meta">
+                @if (movie.year) {
+                  <span>{{ movie.year }}</span>
+                }
+                @if (movie.year && movie.runtime) {
+                  <span aria-hidden="true">·</span>
+                }
+                @if (movie.runtime) {
+                  <span>{{ movie.runtime }}</span>
+                }
+              </p>
+              @if (movie.genre.length) {
+                <p class="movie-genres">{{ movie.genre.join(' · ') }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (visibleMovies().length < filteredMovies().length) {
+        <div class="show-more">
+          <button class="button button--outline" type="button" (click)="showMore()">
+            Show more movies
+          </button>
+        </div>
+      }
+    } @else {
+      <div class="catalog-message catalog-message--empty">
+        <span class="icon-tile"><app-icon name="search" /></span>
+        <h2>No movies match those filters</h2>
+        <p>Try a different title, cast member, or genre.</p>
+      </div>
+    }
+  }
+</section>
