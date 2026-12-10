@@ -65,6 +65,7 @@ services:
       <<: *neo4j-environment
       SERVER_PORT: 8083
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the repository .env}
     ports:
       - "8083"
     depends_on:

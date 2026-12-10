@@ -31,6 +31,7 @@ export class AuthService {
   private expirationTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly email = computed(() => this.current()?.email ?? null);
+  readonly isAdmin = computed(() => tokenRole(this.current()?.token) === 'ADMIN');
   readonly sessionExpired = this.expired.asReadonly();
 
   constructor() {
@@ -165,6 +166,21 @@ function tokenExpiresAt(token: unknown): number | null {
       Number.isFinite(claims.exp * 1000)
     ) {
       return claims.exp * 1000;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function tokenRole(token: string | undefined): string | null {
+  const payload = token?.split('.')[1];
+  if (!payload) return null;
+
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    if (claims && typeof claims === 'object' && 'role' in claims && typeof claims.role === 'string') {
+      return claims.role;
     }
   } catch {
     return null;

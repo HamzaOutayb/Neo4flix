@@ -5,6 +5,17 @@
     <p class="browse-intro">Find your next favorite, from timeless classics to new discoveries.</p>
   </header>
 
+  @if (isAdmin()) {
+    <div class="admin-toolbar">
+      <button class="button button--primary" type="button" (click)="createMovie($event)">
+        Add movie
+      </button>
+    </div>
+  }
+  @if (movieActionError() && !dialogMode()) {
+    <p class="action-error" role="alert">{{ movieActionError() }}</p>
+  }
+
   @let current = state();
   @if (current.kind === 'loading') {
     <p class="sr-only" role="status">Loading movies…</p>
@@ -65,42 +76,63 @@
       <ul class="movie-grid" aria-label="Movies">
         @for (movie of visibleMovies(); track movie.id) {
           <li class="movie-card">
-            <div class="poster-frame">
-              @if (movie.poster) {
-                <img
-                  [src]="movie.poster"
-                  [alt]="'Poster for ' + movie.title"
-                  width="300"
-                  height="450"
-                  loading="lazy"
-                />
-              } @else {
-                <div class="poster-placeholder">
-                  <app-icon name="film" />
-                  <span>Poster unavailable</span>
-                </div>
-              }
-              @if (movie.imdbRating) {
-                <span class="rating"><app-icon name="star" /> {{ movie.imdbRating }}</span>
-              }
-            </div>
-            <div class="movie-copy">
-              <h2>{{ movie.title }}</h2>
-              <p class="movie-meta">
-                @if (movie.year) {
-                  <span>{{ movie.year }}</span>
+            <button
+              class="movie-card__open"
+              type="button"
+              [attr.aria-label]="'View details for ' + movie.title"
+              (click)="openMovie(movie, $event)"
+            >
+              <div class="poster-frame">
+                @if (movie.poster) {
+                  <img
+                    [src]="movie.poster"
+                    [alt]="'Poster for ' + movie.title"
+                    width="300"
+                    height="450"
+                    loading="lazy"
+                  />
+                } @else {
+                  <div class="poster-placeholder">
+                    <app-icon name="film" />
+                    <span>Poster unavailable</span>
+                  </div>
                 }
-                @if (movie.year && movie.runtime) {
-                  <span aria-hidden="true">·</span>
+                @if (movie.imdbRating) {
+                  <span class="rating"><app-icon name="star" /> IMDb {{ movie.imdbRating }}</span>
                 }
-                @if (movie.runtime) {
-                  <span>{{ movie.runtime }}</span>
+              </div>
+              <div class="movie-copy">
+                <h2>{{ movie.title }}</h2>
+                <p class="movie-meta">
+                  @if (movie.year) {
+                    <span>{{ movie.year }}</span>
+                  }
+                  @if (movie.year && movie.runtime) {
+                    <span aria-hidden="true">·</span>
+                  }
+                  @if (movie.runtime) {
+                    <span>{{ movie.runtime }}</span>
+                  }
+                </p>
+                @if (movie.genre.length) {
+                  <p class="movie-genres">{{ movie.genre.join(' · ') }}</p>
                 }
-              </p>
-              @if (movie.genre.length) {
-                <p class="movie-genres">{{ movie.genre.join(' · ') }}</p>
-              }
-            </div>
+              </div>
+            </button>
+            @if (isAdmin()) {
+              <div class="movie-card__admin-actions" aria-label="Movie administration">
+                <button class="button button--outline" type="button" (click)="editMovie(movie, $event)">
+                  Edit
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  (click)="deleteMovie(movie)"
+                >
+                  Delete
+                </button>
+              </div>
+            }
           </li>
         }
       </ul>
@@ -121,3 +153,178 @@
     }
   }
 </section>
+
+<dialog
+  #movieDialog
+  class="movie-dialog"
+  [class.movie-dialog--details]="dialogMode() === 'details'"
+  aria-modal="true"
+  aria-labelledby="movie-dialog-title"
+  (click)="closeOnBackdrop($event)"
+  (close)="onDialogClosed()"
+  (keydown.escape)="closeDialog()"
+>
+  @if (dialogMode() === 'details') {
+    @if (selectedMovie(); as movie) {
+      <div class="movie-dialog__header">
+        <div>
+          <p class="eyebrow">Movie details</p>
+          <h2 id="movie-dialog-title">{{ movie.title }}</h2>
+        </div>
+        <button class="button button--outline" type="button" (click)="closeDialog()">Close</button>
+      </div>
+
+      <div class="movie-dialog__body">
+        @if (movieActionError()) {
+          <p class="action-error" role="alert">{{ movieActionError() }}</p>
+        }
+        <div class="movie-details">
+          @if (movie.poster) {
+            <img class="movie-details__poster" [src]="movie.poster" [alt]="'Poster for ' + movie.title" />
+          }
+          <div class="movie-details__copy">
+            @if (movie.plot) {
+              <p class="movie-details__plot">{{ movie.plot }}</p>
+            }
+            <dl class="movie-facts">
+              @if (movie.year) {
+                <div><dt>Year</dt><dd>{{ movie.year }}</dd></div>
+              }
+              @if (movie.runtime) {
+                <div><dt>Runtime</dt><dd>{{ movie.runtime }}</dd></div>
+              }
+              @if (movie.genre.length) {
+                <div><dt>Genres</dt><dd>{{ movie.genre.join(', ') }}</dd></div>
+              }
+              @if (movie.director) {
+                <div><dt>Director</dt><dd>{{ movie.director }}</dd></div>
+              }
+              @if (movie.actors) {
+                <div><dt>Cast</dt><dd>{{ movie.actors }}</dd></div>
+              }
+            </dl>
+          </div>
+        </div>
+
+        <section class="movie-rating" aria-labelledby="your-rating-title">
+          <div class="movie-rating__copy">
+            <h3 id="your-rating-title">Your rating</h3>
+            @if (ratingLoading()) {
+              <p role="status">Loading ratings…</p>
+            }
+            @if (ratingSummary(); as summary) {
+              @if (summary.ratingCount > 0) {
+                <p class="rating-summary">
+                  Neo4flix average: <strong>{{ summary.averageRating.toFixed(1) }} / 5</strong>
+                  <span>({{ summary.ratingCount }} ratings)</span>
+                </p>
+              } @else {
+                <p class="rating-summary">No ratings yet. Be the first to rate this movie.</p>
+              }
+              @if (summary.userRating) {
+                <p class="your-rating">Your current rating: {{ summary.userRating }} out of 5</p>
+              }
+            }
+            @if (ratingError()) {
+              <p class="action-error" role="alert">{{ ratingError() }}</p>
+            }
+            @if (ratingMessage()) {
+              <p class="success-message" role="status">{{ ratingMessage() }}</p>
+            }
+          </div>
+          <div class="movie-rating__controls">
+            <div class="star-picker" role="group" [attr.aria-label]="'Rate ' + movie.title">
+              @for (score of [1, 2, 3, 4, 5]; track score) {
+                <button
+                  type="button"
+                  class="star-picker__star"
+                  [class.star-picker__star--selected]="ratingDraft() !== null && score <= ratingDraft()!"
+                  [attr.aria-label]="'Rate ' + score + ' out of 5 stars'"
+                  [attr.aria-pressed]="ratingDraft() === score"
+                  [disabled]="ratingLoading() || ratingSubmitting()"
+                  (click)="selectRating(score)"
+                >
+                  <app-icon name="star" />
+                </button>
+              }
+            </div>
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="!ratingDraft() || ratingLoading() || ratingSubmitting()"
+              (click)="saveRating()"
+            >
+              @if (ratingSubmitting()) {
+                Saving…
+              } @else if (ratingSummary()?.userRating) {
+                Update my rating
+              } @else {
+                Save my rating
+              }
+            </button>
+          </div>
+        </section>
+
+        @if (isAdmin()) {
+          <div class="movie-dialog__admin-actions">
+            <button class="button button--outline" type="button" (click)="editMovie(movie, $event)">
+              Edit movie
+            </button>
+            <button class="button button--danger" type="button" (click)="deleteMovie(movie)">
+              Delete movie
+            </button>
+          </div>
+        }
+      </div>
+    }
+  } @else if (dialogMode() === 'create' || dialogMode() === 'edit') {
+    <div class="movie-dialog__header">
+      <div>
+        <p class="eyebrow">Admin tools</p>
+        <h2 id="movie-dialog-title">
+          {{ dialogMode() === 'create' ? 'Add a movie' : 'Edit movie' }}
+        </h2>
+      </div>
+      <button class="button button--outline" type="button" (click)="closeDialog()">Close</button>
+    </div>
+
+    <div class="movie-dialog__body">
+      @if (movieActionError()) {
+        <p class="action-error" role="alert">{{ movieActionError() }}</p>
+      }
+      <form class="movie-form" [formGroup]="movieForm" (ngSubmit)="saveMovie($event)">
+        @for (field of movieFields; track field.name) {
+          <label class="movie-form__field" [class.movie-form__field--wide]="field.multiline">
+            <span>{{ field.label }}@if (field.required) { <span aria-hidden="true">*</span> }</span>
+            @if (field.multiline) {
+              <textarea [formControlName]="field.name" rows="4"></textarea>
+            } @else {
+              <input [formControlName]="field.name" [required]="field.required ?? false" />
+            }
+          </label>
+        }
+        @if (movieFormSubmitted() && movieForm.invalid) {
+          <p class="action-error movie-form__error" role="alert">
+            Enter a title and at least one genre before saving.
+          </p>
+        }
+        <div class="movie-form__actions">
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="movieSaving()"
+          >
+            @if (movieSaving()) {
+              Saving…
+            } @else {
+              Save movie
+            }
+          </button>
+          <button class="button button--outline" type="button" (click)="closeDialog()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</dialog>

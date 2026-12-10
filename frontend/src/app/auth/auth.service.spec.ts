@@ -6,8 +6,8 @@ import { AuthService } from './auth.service';
 
 const storageKey = 'neo4flix.session';
 
-function testToken(exp: number): string {
-  return `header.${btoa(JSON.stringify({ exp }))}.signature`;
+function testToken(exp: number, role = 'USER'): string {
+  return `header.${btoa(JSON.stringify({ exp, role }))}.signature`;
 }
 
 describe('AuthService', () => {
@@ -57,6 +57,20 @@ describe('AuthService', () => {
     expect(service.email()).toBeNull();
     expect(service.sessionExpired()).toBe(true);
     expect(sessionStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it('exposes the admin claim for admin-only controls', () => {
+    const expires = Math.floor(Date.now() / 1000) + 3600;
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        email: 'admin@example.com',
+        token: testToken(expires, 'ADMIN'),
+      }),
+    );
+
+    const service = TestBed.inject(AuthService);
+    expect(service.isAdmin()).toBe(true);
   });
 
   it('maps a duplicate username to its registration field', async () => {
