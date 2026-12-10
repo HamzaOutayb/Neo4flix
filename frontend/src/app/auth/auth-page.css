@@ -1,0 +1,225 @@
+.auth-layout {
+  display: grid;
+  margin-block: clamp(1rem, 4vw, 3rem);
+  overflow: clip;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.auth-art {
+  display: none;
+}
+
+.auth-content {
+  display: grid;
+  min-inline-size: 0;
+  place-items: center;
+  padding: clamp(1.5rem, 4.2vw, 3.5rem);
+}
+
+.auth-panel {
+  inline-size: min(100%, 26rem);
+}
+.auth-panel h1 {
+  font-size: clamp(2.875rem, 4.5vw, 4rem);
+}
+
+form {
+  display: grid;
+  gap: var(--space-5);
+  margin-block-start: var(--space-6);
+}
+
+.form-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.form-field label {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.form-field input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control-line);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-size: var(--text-body);
+  transition:
+    border-color var(--motion-feedback),
+    box-shadow var(--motion-feedback);
+}
+
+.form-field input:focus {
+  outline: 1px solid var(--color-focus);
+  outline-offset: -1px;
+  box-shadow: var(--shadow-focus);
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-inline-end: 3.25rem;
+}
+
+.password-toggle {
+  display: grid;
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+  transition:
+    background-color var(--motion-feedback),
+    color var(--motion-feedback);
+}
+
+.password-toggle:hover,
+.password-toggle:active {
+  color: var(--color-text);
+  background: var(--color-raised);
+}
+
+.password-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.password-requirements {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  --icon-size: 0.875rem;
+}
+
+.password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.password-requirements .met {
+  color: var(--color-success);
+}
+
+.requirement-dot {
+  display: grid;
+  inline-size: var(--icon-size);
+  place-items: center;
+}
+
+.requirement-dot::before {
+  content: '';
+  inline-size: 0.32rem;
+  block-size: 0.32rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.form-alert {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-inline-start: 2px solid var(--color-error);
+  border-radius: var(--radius-control);
+  background: var(--color-error-surface);
+}
+
+.form-alert:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.form-alert h2 {
+  font-weight: 650;
+  text-wrap: initial;
+}
+.form-alert ul {
+  display: grid;
+  gap: var(--space-1);
+}
+.field-error {
+  color: var(--color-error);
+}
+
+.form-alert,
+.field-error,
+.session-note,
+.auth-switch {
+  font-size: var(--text-small);
+}
+.session-note,
+.auth-switch {
+  color: var(--color-muted);
+}
+.session-note {
+  margin-block-start: var(--space-3);
+}
+.auth-switch {
+  margin-block-start: var(--space-4);
+}
+
+.auth-switch a {
+  display: inline-flex;
+  min-block-size: var(--target-size);
+  align-items: center;
+}
+
+.submit-button {
+  min-block-size: 3rem;
+  margin-block-start: var(--space-1);
+  --icon-size: 1rem;
+}
+
+.spinner {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (min-width: 50rem) {
+  .auth-layout {
+    min-block-size: 34rem;
+    grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+  }
+
+  .auth-art {
+    display: block;
+    position: relative;
+    overflow: clip;
+    background: var(--color-image-base);
+  }
+
+  .auth-art::before {
+    content: '';
+    position: absolute;
+    inset: -22% 0 0;
+    background:
+      linear-gradient(180deg, var(--color-image-scrim), transparent 45%),
+      url('/images/cinema-aisle.webp') center bottom / cover no-repeat;
+  }
+}

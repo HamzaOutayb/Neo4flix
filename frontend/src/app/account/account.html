@@ -1,0 +1,47 @@
+<section class="account page-width" aria-labelledby="account-title">
+  <h1 id="account-title" class="page-title">Your account</h1>
+
+  @if (auth.email(); as email) {
+    <section class="session-panel" aria-labelledby="session-title">
+      <div class="session-copy">
+        <p class="session-status" role="status">
+          <app-icon name="check" />
+          {{ accountCreated ? 'Account created' : 'Signed in' }}
+        </p>
+        <h2 id="session-title">Sign-in email</h2>
+        <p class="session-email">{{ email }}</p>
+      </div>
+      <button type="button" class="button button--outline" (click)="signOut()">Sign out</button>
+    </section>
+
+    <section class="activity" aria-labelledby="activity-title">
+      <h2 id="activity-title" class="section-title">Film activity</h2>
+      <ul class="activity-list">
+        <li>
+          <div class="activity-row">
+            <span class="icon-tile"><app-icon name="star" /></span>
+            <div>
+              <h3>Ratings</h3>
+              <p>Rating films and viewing your rating history are unavailable.</p>
+            </div>
+          </div>
+        </li>
+        <li>
+          <a class="activity-row activity-link" routerLink="/watchlist">
+            <span class="icon-tile"><app-icon name="bookmark" /></span>
+            <div>
+              <h3>Watchlist</h3>
+              <p>Saving films is unavailable.</p>
+            </div>
+            <app-icon name="arrow-up-right" />
+          </a>
+        </li>
+      </ul>
+    </section>
+  } @else {
+    <div class="session-panel">
+      <p role="status">Your session has ended. Sign in to access your account.</p>
+      <a class="button button--primary" routerLink="/login">Sign in</a>
+    </div>
+  }
+</section>

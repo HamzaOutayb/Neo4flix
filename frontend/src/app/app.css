@@ -1,0 +1,119 @@
+:host {
+  display: flex;
+  min-block-size: 100dvh;
+  flex-direction: column;
+}
+
+.site-header {
+  border-block-end: 1px solid var(--color-line);
+}
+
+.header-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  reading-flow: grid-rows;
+  align-items: center;
+  min-block-size: 4.25rem;
+  column-gap: var(--space-4);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  color: var(--color-text);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.wordmark img {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.wordmark-accent {
+  color: var(--color-accent);
+}
+
+.primary-nav {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  padding-block-start: var(--space-1);
+}
+
+.nav-link {
+  display: inline-flex;
+  min-block-size: var(--target-size);
+  align-items: center;
+  border-block-end: 2px solid transparent;
+  color: var(--color-muted);
+  font-size: clamp(0.75rem, 3.35vw, var(--text-small));
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    color var(--motion-feedback),
+    border-color var(--motion-feedback);
+}
+
+.nav-link:hover,
+.nav-link[aria-current='page'] {
+  color: var(--color-text);
+}
+.nav-link[aria-current='page'] {
+  border-block-end-color: var(--color-accent);
+}
+
+.account-link {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-block: var(--space-2);
+  --icon-size: 1rem;
+}
+
+main {
+  flex: 1 0 auto;
+}
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  translate: 0 calc(-100% - var(--space-4));
+}
+
+.skip-link:focus {
+  translate: 0;
+}
+
+@media (min-width: 48rem) {
+  .header-inner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-block-size: 4.75rem;
+  }
+
+  .primary-nav {
+    grid-column: auto;
+    grid-row: auto;
+    align-self: stretch;
+    gap: clamp(1rem, 2.8vw, 2.5rem);
+    padding: 0;
+  }
+
+  .account-link {
+    grid-column: 3;
+  }
+}

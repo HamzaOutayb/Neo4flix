@@ -1,59 +1,33 @@
-# Frontend
+# Neo4flix frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+The Angular 22 app provides Discover and account access. Browse, Recommendations, Watchlist, and rating history explain their current availability.
 
-## Development server
+## Run locally
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Build and start the backend with `docker compose up -d --build` from the repository root. Then run the following from `frontend/`.
 
 ```bash
-ng generate component component-name
+npm ci
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Open http://localhost:4200/. Angular proxies `/api/**` to `http://127.0.0.1:8080`. Set `NEO4FLIX_GATEWAY_URL` before running `npm start` to use a different gateway.
 
-```bash
-ng generate --help
-```
+For production, run `npm run build` and serve `dist/frontend/browser/` from the same origin that forwards `/api/**` to the gateway. Resolve client-side routes to `index.html`. The browser API base is set in `src/environments/environment.ts`.
 
-## Building
+Run `npm test -- --watch=false` for the unit tests.
 
-To build the project run:
+## API capability map
 
-```bash
-ng build
-```
+| Feature | Endpoint or gateway prefix | Method | Implementation | Frontend |
+| --- | --- | --- | --- | --- |
+| Sign in | `/api/v1/auth/login` | POST | User service verifies email and password. Returns 200 and `{ token }`. | Available |
+| Registration | `/api/v1/auth/register` | POST | User service accepts email, username, and password. Returns 201 and `{ token }`. | Available |
+| Movie list, search, filters, details, and artwork | Gateway forwards `/api/v1/movies/**` | — | Movie service imports records and poster URLs into Neo4j. It has no REST handlers or artwork-serving route. | Browse availability page |
+| Ratings and rating history | Gateway forwards `/api/v1/ratings/**` | — | Service has no REST handlers. | Availability in Account |
+| Recommendations | Gateway forwards `/api/v1/recommendations/**` | — | Service has no REST handlers. | Recommendations availability page |
+| Profile read and updates, watchlist | Gateway forwards `/api/v1/users/**` | — | User service has authentication handlers only. | Current sign-in email and Watchlist availability |
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The gateway resolves service instances through Eureka. The auth API issues a one-hour JWT in the response body. The frontend keeps it in the current browser tab’s session and signs out locally. Registration requires at least eight characters, an uppercase letter, and a symbol or punctuation mark. The auth controller can return a Spring Problem Detail for invalid credentials, duplicate accounts, or password policy failures.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The [design system](design-system/neo4flix/MASTER.md) records the visual direction and artwork sources.

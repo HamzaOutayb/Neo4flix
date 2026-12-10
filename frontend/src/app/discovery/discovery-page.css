@@ -1,0 +1,58 @@
+.destination {
+  display: grid;
+  margin-block: clamp(1rem, 4vw, 3rem);
+  overflow: clip;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.destination-copy {
+  display: grid;
+  container-type: inline-size;
+  justify-items: start;
+  align-content: center;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  padding: clamp(1.5rem, 5.5vw, 4.75rem);
+}
+
+.destination-copy h1 {
+  font-size: clamp(2.125rem, 14cqi, var(--text-page-title));
+  overflow-wrap: anywhere;
+}
+.destination-copy p {
+  max-inline-size: 36ch;
+  color: var(--color-muted);
+}
+
+.destination-copy a {
+  margin-block-start: var(--space-2);
+}
+
+.destination-art {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  background: var(--color-image-base);
+}
+
+.destination-art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: cover;
+  filter: saturate(0.66) brightness(0.72);
+}
+
+@media (min-width: 50rem) {
+  .destination {
+    min-block-size: 30rem;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  }
+
+  .destination-art {
+    aspect-ratio: auto;
+  }
+}

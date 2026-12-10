@@ -1,0 +1,37 @@
+<div class="discover page-width">
+  <section class="hero" aria-labelledby="discover-title">
+    <picture class="hero-art" aria-hidden="true">
+      <source media="(max-width: 47.99rem)" srcset="images/auditorium-small.webp" />
+      <img src="images/auditorium.webp" alt="" width="1440" height="870" fetchpriority="high" />
+    </picture>
+    <div class="hero-copy">
+      <h1 id="discover-title">Find your next <em>favorite film.</em></h1>
+      <p>A home for film lovers. Our movie catalog is in development.</p>
+      <a
+        class="button button--primary hero-action"
+        [routerLink]="auth.email() ? '/account' : '/register'"
+      >
+        {{ auth.email() ? 'Your account' : 'Create an account' }}
+        <app-icon name="arrow" />
+      </a>
+    </div>
+  </section>
+
+  <section class="explore" aria-labelledby="explore-title">
+    <h2 id="explore-title" class="section-title">Explore Neo4flix</h2>
+    <ul class="section-links">
+      @for (section of sections; track section.path) {
+        <li>
+          <a class="section-link" [routerLink]="['/', section.path]">
+            <span class="icon-tile"><app-icon [name]="section.icon" /></span>
+            <div class="section-link-copy">
+              <h3>{{ section.title }}</h3>
+              <p>{{ section.summary }}</p>
+            </div>
+            <app-icon class="section-arrow" name="arrow-up-right" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+</div>
