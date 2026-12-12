@@ -47,6 +47,12 @@ function registrationPassword(control: AbstractControl<string>): ValidationError
   return passwordRules(control.value).every((rule) => rule.met) ? null : { passwordRules: true };
 }
 
+function safeReturnUrl(value: string | null): string {
+  return value?.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
+    ? value
+    : '/account';
+}
+
 @Component({
   selector: 'app-auth-page',
   imports: [ReactiveFormsModule, RouterLink, Icon],
@@ -61,7 +67,9 @@ export class AuthPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly builder = inject(NonNullableFormBuilder);
   protected readonly auth = inject(AuthService);
-  protected readonly registration = inject(ActivatedRoute).snapshot.data['registration'] === true;
+  private readonly route = inject(ActivatedRoute);
+  private readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+  protected readonly registration = this.route.snapshot.data['registration'] === true;
   protected readonly form = this.builder.group({
     email: ['', [requiredText, emailAddress]],
     username: ['', this.registration ? [requiredText] : []],
@@ -137,7 +145,7 @@ export class AuthPage {
     request
       .pipe(
         switchMap(() =>
-          this.router.navigateByUrl('/account', {
+          this.router.navigateByUrl(this.returnUrl, {
             replaceUrl: true,
             info: this.registration ? 'account-created' : undefined,
           }),

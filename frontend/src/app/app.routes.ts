@@ -13,12 +13,20 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./discovery/home').then((module) => module.Home),
   },
-  ...discoverySections.map((section) => ({
-    path: section.path,
-    title: `${section.title} · Neo4flix`,
-    data: { content: section },
-    loadComponent: discoveryPage,
-  })),
+  {
+    path: 'browse',
+    title: 'Browse movies · Neo4flix',
+    canActivate: [signedIn],
+    loadComponent: () => import('./movies/browse-page').then((module) => module.BrowsePage),
+  },
+  ...discoverySections
+    .filter((section) => section.path !== 'browse')
+    .map((section) => ({
+      path: section.path,
+      title: `${section.title} · Neo4flix`,
+      data: { content: section },
+      loadComponent: discoveryPage,
+    })),
   {
     path: 'login',
     title: 'Sign in · Neo4flix',

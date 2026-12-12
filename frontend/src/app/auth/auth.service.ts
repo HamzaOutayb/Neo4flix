@@ -55,6 +55,10 @@ export class AuthService {
     return session !== null;
   }
 
+  accessToken(): string | null {
+    return this.isSignedIn() ? (this.current()?.token ?? null) : null;
+  }
+
   signOut(): void {
     this.endSession(false);
   }
