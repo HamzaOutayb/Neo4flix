@@ -51,4 +51,17 @@ describe('App', () => {
       'Sign in',
     );
   });
+
+  it('sends signed-out visitors from Recommendations to sign in and preserves the destination', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/recommendations');
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/login?returnUrl=%2Frecommendations');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent?.trim()).toBe(
+      'Sign in',
+    );
+  });
 });

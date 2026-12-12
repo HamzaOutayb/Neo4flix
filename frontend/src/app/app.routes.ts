@@ -19,8 +19,15 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./movies/browse-page').then((module) => module.BrowsePage),
   },
+  {
+    path: 'recommendations',
+    title: 'Recommendations · Neo4flix',
+    canActivate: [signedIn],
+    data: { recommendations: true },
+    loadComponent: () => import('./movies/browse-page').then((module) => module.BrowsePage),
+  },
   ...discoverySections
-    .filter((section) => section.path !== 'browse')
+    .filter((section) => section.path !== 'browse' && section.path !== 'recommendations')
     .map((section) => ({
       path: section.path,
       title: `${section.title} · Neo4flix`,

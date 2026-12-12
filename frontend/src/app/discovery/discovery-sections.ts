@@ -25,8 +25,8 @@ export const discoverySections = [
     path: 'recommendations',
     navLabel: 'Recommendations',
     title: 'Recommendations',
-    summary: 'Personalized picks are unavailable.',
-    description: 'Personalized movie recommendations are still in development.',
+    summary: 'Personalized picks based on your ratings.',
+    description: 'Discover movies that viewers with similar tastes have rated highly.',
     icon: 'sparkles',
   },
   {

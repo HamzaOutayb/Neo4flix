@@ -10,13 +10,14 @@ import {
   ViewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, map, merge, of, startWith, Subject, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { Icon } from '../shared/icon';
 import { MovieRatingService, type MovieRatingSummary } from './movie-rating.service';
 import { MovieCatalogService } from './movie-catalog.service';
+import { MovieRecommendationService } from './movie-recommendation.service';
 import type { Movie, MovieWriteRequest } from './movie';
 
 type MovieDialogMode = 'details' | 'create' | 'edit' | null;
@@ -35,10 +36,12 @@ type BrowseState =
 
 const PAGE_SIZE = 24;
 
-function errorMessage(error: unknown): { message: string; needsSignIn: boolean } {
+function errorMessage(error: unknown, recommendations: boolean): { message: string; needsSignIn: boolean } {
   if (error instanceof HttpErrorResponse && error.status === 401) {
     return {
-      message: 'Your session expired. Sign in again to browse the movie catalog.',
+      message: recommendations
+        ? 'Your session expired. Sign in again to view your recommendations.'
+        : 'Your session expired. Sign in again to browse the movie catalog.',
       needsSignIn: true,
     };
   }
@@ -63,6 +66,8 @@ function errorMessage(error: unknown): { message: string; needsSignIn: boolean }
 })
 export class BrowsePage {
   private readonly catalog = inject(MovieCatalogService);
+  private readonly recommendationService = inject(MovieRecommendationService);
+  private readonly recommendations = inject(ActivatedRoute).snapshot.data['recommendations'] === true;
   private readonly ratingService = inject(MovieRatingService);
   private readonly auth = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
@@ -77,6 +82,7 @@ export class BrowsePage {
   protected readonly visibleLimit = signal(PAGE_SIZE);
   protected readonly skeletonCards = Array.from({ length: 8 });
   protected readonly isAdmin = this.auth.isAdmin;
+  protected readonly isRecommendations = this.recommendations;
   protected readonly dialogMode = signal<MovieDialogMode>(null);
   protected readonly selectedMovie = signal<Movie | null>(null);
   protected readonly ratingSummary = signal<MovieRatingSummary | null>(null);
@@ -130,20 +136,23 @@ export class BrowsePage {
   });
   protected readonly state = toSignal(
     merge(of(undefined), this.reload).pipe(
-      switchMap(() =>
-        this.catalog.list().pipe(
+      switchMap(() => {
+        const movies = this.recommendations
+          ? this.recommendationService.list()
+          : this.catalog.list();
+        return movies.pipe(
           map((movies): BrowseState => ({ kind: 'ready', movies })),
           startWith({ kind: 'loading' } as BrowseState),
           catchError((error: unknown) => {
-            const failure = errorMessage(error);
+            const failure = errorMessage(error, this.recommendations);
             return of<BrowseState>({
               kind: 'error',
               message: failure.message,
               needsSignIn: failure.needsSignIn,
             });
           }),
-        ),
-      ),
+        );
+      }),
     ),
     { initialValue: { kind: 'loading' } as BrowseState },
   );

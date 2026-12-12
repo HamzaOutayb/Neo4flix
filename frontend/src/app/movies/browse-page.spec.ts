@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { authTokenInterceptor } from '../auth/auth-token.interceptor';
 import { BrowsePage } from './browse-page';
 import type { Movie } from './movie';
@@ -112,6 +112,24 @@ describe('BrowsePage', () => {
 
     http.expectOne('/api/v1/movies').flush(movies);
     fixture.detectChanges();
+    expect(page.querySelectorAll('.movie-card')).toHaveLength(2);
+  });
+
+  it('loads the recommendation endpoint with the signed-in token', () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { data: { recommendations: true } } },
+    });
+    const fixture = TestBed.createComponent(BrowsePage);
+    fixture.detectChanges();
+
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/v1/recommendations');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toMatch(/^Bearer header\./);
+    request.flush(movies);
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('h1')?.textContent).toContain('Recommendations');
     expect(page.querySelectorAll('.movie-card')).toHaveLength(2);
   });
 

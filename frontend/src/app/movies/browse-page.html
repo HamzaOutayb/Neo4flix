@@ -1,11 +1,19 @@
 <section class="browse page-width" aria-labelledby="browse-title">
   <header class="browse-header">
-    <p class="eyebrow">The Neo4flix collection</p>
-    <h1 id="browse-title" class="page-title">Browse movies</h1>
-    <p class="browse-intro">Find your next favorite, from timeless classics to new discoveries.</p>
+    <p class="eyebrow">{{ isRecommendations ? 'Picked for you' : 'The Neo4flix collection' }}</p>
+    <h1 id="browse-title" class="page-title">
+      {{ isRecommendations ? 'Recommendations' : 'Browse movies' }}
+    </h1>
+    <p class="browse-intro">
+      {{
+        isRecommendations
+          ? 'Movies highly rated by viewers who share your taste.'
+          : 'Find your next favorite, from timeless classics to new discoveries.'
+      }}
+    </p>
   </header>
 
-  @if (isAdmin()) {
+  @if (isAdmin() && !isRecommendations) {
     <div class="admin-toolbar">
       <button class="button button--primary" type="button" (click)="createMovie($event)">
         Add movie
@@ -119,7 +127,7 @@
                 }
               </div>
             </button>
-            @if (isAdmin()) {
+            @if (isAdmin() && !isRecommendations) {
               <div class="movie-card__admin-actions" aria-label="Movie administration">
                 <button class="button button--outline" type="button" (click)="editMovie(movie, $event)">
                   Edit
@@ -147,8 +155,13 @@
     } @else {
       <div class="catalog-message catalog-message--empty">
         <span class="icon-tile"><app-icon name="search" /></span>
-        <h2>No movies match those filters</h2>
-        <p>Try a different title, cast member, or genre.</p>
+        @if (isRecommendations && !query() && !selectedGenre()) {
+          <h2>No recommendations yet</h2>
+          <p>Rate a few movies to get personalized picks.</p>
+        } @else {
+          <h2>No movies match those filters</h2>
+          <p>Try a different title, cast member, or genre.</p>
+        }
       </div>
     }
   }
@@ -265,7 +278,7 @@
           </div>
         </section>
 
-        @if (isAdmin()) {
+        @if (isAdmin() && !isRecommendations) {
           <div class="movie-dialog__admin-actions">
             <button class="button button--outline" type="button" (click)="editMovie(movie, $event)">
               Edit movie
