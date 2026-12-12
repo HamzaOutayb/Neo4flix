@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.api.user.dto.LoginRequest;
+import com.api.user.dto.LoginChallengeRequest;
+import com.api.user.dto.LoginChallengeResponse;
 import com.api.user.dto.LoginResponse;
 import com.api.user.dto.RegisterRequest;
 import com.api.user.dto.RegisterResponse;
@@ -34,5 +36,10 @@ public class AuthController {
 	@PostMapping("/login")
 	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
 		return authService.login(request);
+	}
+
+	@PostMapping("/login/verify")
+	public LoginChallengeResponse verifyLogin(@Valid @RequestBody LoginChallengeRequest request) {
+		return authService.verifyLogin(request);
 	}
 }

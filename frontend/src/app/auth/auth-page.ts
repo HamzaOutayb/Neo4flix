@@ -16,7 +16,8 @@ import {
   type ValidationErrors,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, map, switchMap } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { Icon } from '../shared/icon';
 import { AuthFailure, type AuthField } from './auth-api';
 import { AuthService } from './auth.service';
@@ -25,6 +26,7 @@ const requiredMessages = {
   email: 'Enter your email address.',
   username: 'Enter a username.',
   password: 'Enter your password.',
+  code: 'Enter the 6-digit verification code.',
 } as const;
 
 function requiredText(control: AbstractControl<string>): ValidationErrors | null {
@@ -70,12 +72,23 @@ export class AuthPage {
   private readonly route = inject(ActivatedRoute);
   private readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   protected readonly registration = this.route.snapshot.data['registration'] === true;
+  protected readonly accountCreated =
+    this.route.snapshot.queryParamMap.get('registered') === 'true';
   protected readonly form = this.builder.group({
     email: ['', [requiredText, emailAddress]],
     username: ['', this.registration ? [requiredText] : []],
     password: ['', this.registration ? [requiredText, registrationPassword] : [requiredText]],
+    code: [
+      '',
+      [
+        requiredText,
+        (control: AbstractControl<string>) =>
+          /^\d{6}$/u.test(control.value) ? null : { code: true },
+      ],
+    ],
   });
 
+  protected readonly loginChallengeId = signal<string | null>(null);
   protected readonly submitting = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly showSummary = signal(false);
@@ -87,6 +100,10 @@ export class AuthPage {
   private readonly fields: readonly AuthField[] = this.registration
     ? ['email', 'username', 'password']
     : ['email', 'password'];
+
+  constructor() {
+    this.form.controls.code.disable();
+  }
 
   protected passwordFeedback() {
     return passwordRules(this.password());
@@ -100,13 +117,15 @@ export class AuthPage {
     if (!control.touched) return null;
     if (control.hasError('required')) return requiredMessages[field];
     if (control.hasError('email')) return 'Enter a valid email address.';
+    if (control.hasError('code')) return 'Enter the 6-digit verification code.';
     if (control.hasError('passwordRules'))
       return 'Use a password that meets the requirements below.';
     return null;
   }
 
   protected fieldIssues(): { field: AuthField; message: string }[] {
-    return this.fields.flatMap((field) => {
+    const fields: readonly AuthField[] = this.loginChallengeId() ? ['code'] : this.fields;
+    return fields.flatMap((field) => {
       const message = this.fieldError(field);
       return message ? [{ field, message }] : [];
     });
@@ -124,6 +143,11 @@ export class AuthPage {
 
   protected submit(): void {
     if (this.submitting() || this.auth.email()) return;
+    if (this.loginChallengeId()) {
+      this.submitVerification();
+      return;
+    }
+
     this.formError.set(null);
     this.serverField.set(null);
     this.form.markAllAsTouched();
@@ -138,37 +162,92 @@ export class AuthPage {
     this.showSummary.set(false);
     this.submitting.set(true);
     const { email, username, password } = this.form.getRawValue();
-    const request = this.registration
-      ? this.auth.register({ email, username: username.trim(), password })
-      : this.auth.login({ email, password });
+    let request: Observable<string | null>;
+    if (this.registration) {
+      request = this.auth
+        .register({ email, username: username.trim(), password })
+        .pipe(map((): string | null => null));
+    } else {
+      request = this.auth
+        .login({ email, password })
+        .pipe(map((response): string | null => response.challengeId));
+    }
 
     request
       .pipe(
-        switchMap(() =>
-          this.router.navigateByUrl(this.returnUrl, {
-            replaceUrl: true,
-            info: this.registration ? 'account-created' : undefined,
-          }),
-        ),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.submitting.set(false)),
       )
       .subscribe({
-        error: (error: unknown) => {
-          if (error instanceof AuthFailure && error.field) {
-            this.serverField.set({ field: error.field, message: error.message });
-            this.focusAfterRender(error.field);
+        next: (challengeId) => {
+          if (challengeId) {
+            this.loginChallengeId.set(challengeId);
+            this.form.controls.password.reset();
+            this.form.controls.code.enable();
+            this.form.controls.code.reset();
+            this.focusAfterRender('code');
             return;
           }
-
-          this.formError.set(
-            error instanceof AuthFailure
-              ? error.message
-              : 'Something went wrong. Please try again.',
-          );
-          this.focusAfterRender('auth-error');
+          const destination = this.registration
+            ? this.router.createUrlTree(['/login'], {
+                queryParams: { registered: true, returnUrl: this.returnUrl },
+              })
+            : this.returnUrl;
+          void this.router.navigateByUrl(destination, { replaceUrl: true });
+        },
+        error: (error: unknown) => {
+          this.showSubmitError(error);
         },
       });
+  }
+
+  protected restartLogin(): void {
+    this.loginChallengeId.set(null);
+    this.form.controls.code.reset();
+    this.form.controls.code.disable();
+    this.form.controls.password.reset();
+    this.serverField.set(null);
+    this.formError.set(null);
+    this.showSummary.set(false);
+  }
+
+  private submitVerification(): void {
+    const challengeId = this.loginChallengeId();
+    if (!challengeId || this.submitting()) return;
+    this.formError.set(null);
+    this.form.controls.code.markAsTouched();
+    if (this.form.controls.code.invalid) {
+      this.focusAfterRender('code');
+      return;
+    }
+
+    this.submitting.set(true);
+    this.auth
+      .verifyLogin(
+        { challengeId, code: this.form.controls.code.value },
+        this.form.controls.email.value,
+      )
+      .pipe(
+        switchMap(() => this.router.navigateByUrl(this.returnUrl, { replaceUrl: true })),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.submitting.set(false)),
+      )
+      .subscribe({
+        error: (error: unknown) => this.showSubmitError(error),
+      });
+  }
+
+  private showSubmitError(error: unknown): void {
+    if (error instanceof AuthFailure && error.field) {
+      this.serverField.set({ field: error.field, message: error.message });
+      this.focusAfterRender(error.field);
+      return;
+    }
+
+    this.formError.set(
+      error instanceof AuthFailure ? error.message : 'Something went wrong. Please try again.',
+    );
+    this.focusAfterRender('auth-error');
   }
 
   private focusAfterRender(id: string | undefined): void {

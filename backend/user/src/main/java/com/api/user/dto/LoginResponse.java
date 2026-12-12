@@ -1,4 +1,4 @@
 package com.api.user.dto;
 
-public record LoginResponse(String token) {
+public record LoginResponse(String challengeId) {
 }

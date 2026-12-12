@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.api.user.service.DuplicateUserException;
 import com.api.user.service.InvalidCredentialsException;
+import com.api.user.service.InvalidLoginCodeException;
+import com.api.user.service.LoginCodeDeliveryException;
 
 @RestControllerAdvice
 public class AuthExceptionHandler {
@@ -16,6 +18,19 @@ public class AuthExceptionHandler {
 	public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+	}
+
+	@ExceptionHandler(InvalidLoginCodeException.class)
+	public ResponseEntity<ProblemDetail> handleInvalidLoginCode(InvalidLoginCodeException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+	}
+
+	@ExceptionHandler(LoginCodeDeliveryException.class)
+	public ResponseEntity<ProblemDetail> handleLoginCodeDelivery(LoginCodeDeliveryException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+				HttpStatus.SERVICE_UNAVAILABLE, "Unable to send a verification code. Please try again.");
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(problem);
 	}
 
 	@ExceptionHandler(DuplicateUserException.class)

@@ -83,6 +83,7 @@ public class JwtSecurityConfiguration {
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers(HttpMethod.POST,
 								"/api/v1/auth/login",
+								"/api/v1/auth/login/verify",
 								"/api/v1/auth/register").permitAll()
 						.requestMatchers(HttpMethod.GET,
 								"/api/v1/movies",

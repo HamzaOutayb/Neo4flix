@@ -5,6 +5,15 @@ export interface LoginRequest {
   readonly password: string;
 }
 
+export interface LoginChallengeResponse {
+  readonly challengeId: string;
+}
+
+export interface LoginVerificationRequest {
+  readonly challengeId: string;
+  readonly code: string;
+}
+
 export interface RegisterRequest extends LoginRequest {
   readonly username: string;
 }
@@ -13,7 +22,7 @@ export interface TokenResponse {
   readonly token: string;
 }
 
-export type AuthField = 'email' | 'username' | 'password';
+export type AuthField = 'email' | 'username' | 'password' | 'code';
 
 export class AuthFailure extends Error {
   constructor(
@@ -46,6 +55,11 @@ export function authFailure(error: unknown): AuthFailure {
     case 400:
       return new AuthFailure(detail || 'Check your details and try again.');
     case 401:
+      if (detail === 'Invalid or expired verification code') {
+        return new AuthFailure(
+          'That verification code is invalid or expired. Try signing in again.',
+        );
+      }
       return new AuthFailure('That email and password don’t match. Check them and try again.');
     case 409:
       if (detail === 'Email already exists') {

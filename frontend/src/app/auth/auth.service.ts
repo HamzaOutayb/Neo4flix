@@ -6,7 +6,9 @@ import { environment } from '../../environments/environment';
 import {
   AuthFailure,
   authFailure,
+  type LoginChallengeResponse,
   type LoginRequest,
+  type LoginVerificationRequest,
   type RegisterRequest,
   type TokenResponse,
 } from './auth-api';
@@ -38,12 +40,52 @@ export class AuthService {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.expirationTimer));
   }
 
-  login(request: LoginRequest): Observable<void> {
-    return this.authenticate('login', request);
+  login(request: LoginRequest): Observable<LoginChallengeResponse> {
+    return this.http
+      .post<LoginChallengeResponse>(
+        `${environment.apiBaseUrl}/auth/login`,
+        { ...request, email: request.email.trim() },
+        { timeout: 12_000 },
+      )
+      .pipe(
+        catchError((error: unknown) => throwError(() => authFailure(error))),
+        map((response) => {
+          if (!response || typeof response.challengeId !== 'string' || !response.challengeId) {
+            throw new AuthFailure(
+              'The server returned an invalid verification request. Please try again.',
+            );
+          }
+          return response;
+        }),
+      );
+  }
+
+  verifyLogin(request: LoginVerificationRequest, email: string): Observable<void> {
+    return this.http
+      .post<TokenResponse>(`${environment.apiBaseUrl}/auth/login/verify`, request, {
+        timeout: 12_000,
+      })
+      .pipe(
+        catchError((error: unknown) => throwError(() => authFailure(error))),
+        map((response) => this.activateToken(response, email)),
+      );
+  }
+
+  private authenticateRegistration(request: RegisterRequest): Observable<void> {
+    return this.http
+      .post<void>(
+        `${environment.apiBaseUrl}/auth/register`,
+        { ...request, email: request.email.trim() },
+        { timeout: 12_000 },
+      )
+      .pipe(
+        catchError((error: unknown) => throwError(() => authFailure(error))),
+        map(() => undefined),
+      );
   }
 
   register(request: RegisterRequest): Observable<void> {
-    return this.authenticate('register', request);
+    return this.authenticateRegistration(request);
   }
 
   isSignedIn(): boolean {
@@ -63,31 +105,15 @@ export class AuthService {
     this.endSession(false);
   }
 
-  private authenticate(action: 'login' | 'register', request: LoginRequest | RegisterRequest) {
-    const email = request.email.trim();
-    return this.http
-      .post<TokenResponse>(
-        `${environment.apiBaseUrl}/auth/${action}`,
-        { ...request, email },
-        {
-          timeout: 12_000,
-        },
-      )
-      .pipe(
-        catchError((error: unknown) => throwError(() => authFailure(error))),
-        map((response) => {
-          const token = response?.token;
-          const expiresAt = tokenExpiresAt(token);
-          if (expiresAt === null || expiresAt <= Date.now()) {
-            throw new AuthFailure(
-              'The server returned an invalid session. Please try signing in again.',
-            );
-          }
-          const credentials = { token, email: email.toLowerCase() };
-          this.activate({ ...credentials, expiresAt });
-          this.persist(credentials);
-        }),
-      );
+  private activateToken(response: TokenResponse, email: string): void {
+    const token = response?.token;
+    const expiresAt = tokenExpiresAt(token);
+    if (expiresAt === null || expiresAt <= Date.now()) {
+      throw new AuthFailure('The server returned an invalid session. Please try signing in again.');
+    }
+    const credentials = { token, email: email.trim().toLowerCase() };
+    this.activate({ ...credentials, expiresAt });
+    this.persist(credentials);
   }
 
   private activate(session: Session): void {

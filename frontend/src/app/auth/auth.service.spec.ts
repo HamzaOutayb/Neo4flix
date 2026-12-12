@@ -24,7 +24,7 @@ describe('AuthService', () => {
     vi.useRealTimers();
   });
 
-  it('creates a session from the registration response and clears it on expiry', async () => {
+  it('creates an account without signing in', async () => {
     vi.useFakeTimers();
     const service = TestBed.inject(AuthService);
     const form = { email: 'Films@example.com', username: 'FilmFan', password: 'Example!' };
@@ -32,17 +32,15 @@ describe('AuthService', () => {
     const request = TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/register');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(form);
-    const expires = Math.floor(Date.now() / 1000) + 60;
-    request.flush({ token: testToken(expires) }, { status: 201, statusText: 'Created' });
+    request.flush(
+      { message: 'Account created. Please sign in to continue.' },
+      { status: 201, statusText: 'Created' },
+    );
     await result;
 
-    expect(service.email()).toBe('films@example.com');
-    expect(service.isSignedIn()).toBe(true);
-    expect(sessionStorage.getItem(storageKey)).not.toContain(form.password);
-
-    vi.advanceTimersByTime(60_000);
+    expect(service.email()).toBeNull();
     expect(service.isSignedIn()).toBe(false);
-    expect(service.sessionExpired()).toBe(true);
+    expect(sessionStorage.getItem(storageKey)).not.toContain(form.password);
     expect(sessionStorage.getItem(storageKey)).toBeNull();
   });
 
@@ -76,6 +74,45 @@ describe('AuthService', () => {
     expect(service.email()).toBeNull();
   });
 
+  it('creates and expires a session only after the email verification code is accepted', async () => {
+    vi.useFakeTimers();
+    const service = TestBed.inject(AuthService);
+    const http = TestBed.inject(HttpTestingController);
+    const challengeResult = firstValueFrom(
+      service.login({ email: 'Films@example.com', password: 'Example!' }),
+    );
+    const challengeRequest = http.expectOne('/api/v1/auth/login');
+    expect(challengeRequest.request.body).toEqual({
+      email: 'Films@example.com',
+      password: 'Example!',
+    });
+    challengeRequest.flush({ challengeId: 'opaque-challenge' });
+    await challengeResult;
+
+    expect(service.isSignedIn()).toBe(false);
+    expect(service.email()).toBeNull();
+
+    const expires = Math.floor(Date.now() / 1000) + 60;
+    const verificationResult = firstValueFrom(
+      service.verifyLogin({ challengeId: 'opaque-challenge', code: '123456' }, 'Films@example.com'),
+    );
+    const verificationRequest = http.expectOne('/api/v1/auth/login/verify');
+    expect(verificationRequest.request.body).toEqual({
+      challengeId: 'opaque-challenge',
+      code: '123456',
+    });
+    verificationRequest.flush({ token: testToken(expires) });
+    await verificationResult;
+
+    expect(service.isSignedIn()).toBe(true);
+    expect(service.email()).toBe('films@example.com');
+
+    vi.advanceTimersByTime(60_000);
+    expect(service.isSignedIn()).toBe(false);
+    expect(service.sessionExpired()).toBe(true);
+    expect(sessionStorage.getItem(storageKey)).toBeNull();
+  });
+
   it('rejects a successful HTTP response without a usable token', async () => {
     const service = TestBed.inject(AuthService);
     const result = firstValueFrom(
@@ -83,7 +120,7 @@ describe('AuthService', () => {
     );
     TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/login').flush(null);
 
-    await expect(result).rejects.toThrow('invalid session');
+    await expect(result).rejects.toThrow('invalid verification request');
     expect(service.email()).toBeNull();
   });
 });

@@ -28,6 +28,13 @@ services:
       SERVER_PORT: 8081
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the repository .env}
+      SMTP_FROM: ${SMTP_FROM:-${SMTP_USERNAME}}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST must be set in the repository .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:?SMTP_USERNAME must be set in the repository .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?SMTP_PASSWORD must be set in the repository .env}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
     ports:
       - "8081"
     depends_on:

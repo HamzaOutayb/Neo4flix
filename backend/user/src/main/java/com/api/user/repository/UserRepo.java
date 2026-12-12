@@ -13,4 +13,6 @@ public interface UserRepo extends Neo4jRepository<User, Long> {
 	boolean existsByUsernameIgnoreCase(String username);
 
 	Optional<User> findByEmailIgnoreCase(String email);
+
+	Optional<User> findByLoginChallengeId(String loginChallengeId);
 }
